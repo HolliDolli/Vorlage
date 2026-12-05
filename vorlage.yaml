@@ -1,0 +1,164 @@
+substitutions:
+  name: vorlage
+  friendly_name: "Vorlage"
+
+esp8266:   # Status-LED auf GPIO2 / fragmentation und f_cpu einbauen
+  board: d1_mini
+  restore_from_flash: false
+  framework:
+    version: recommended
+
+
+# esp32:  # Status-LED auf GPIO22 / fragmentation und f_cpu entfernen
+#   board: lolin32_lite
+#   framework:
+#     type: esp-idf
+
+
+
+esphome:
+  name: ${name}
+  friendly_name: ${friendly_name}
+  platformio_options:
+    board_build.f_cpu: 160000000L
+    
+  on_boot:
+    priority: -100.0
+    then:
+      - logger.log: "${friendly_name} boot triggered"
+  on_shutdown:
+    priority: -100.0
+    then:
+      - logger.log: "${friendly_name} shutdown triggered"
+
+
+# Enable logging
+logger:
+#  baud_rate: 0 # 0 wenn die UART-Pins GPIO1/3 beim ESP8266 anderweitig benutzt werden.
+
+wifi:
+  networks:
+  - ssid: !secret GKssid
+    password: !secret GKpassword
+  - ssid: !secret BGssid
+    password: !secret BGpassword
+  - ssid: !secret SSssid
+    password: !secret SSpassword
+  ap:
+    ssid: !secret FBssid
+    password: !secret FBpassword
+
+
+captive_portal:
+
+#web_server:
+#  port: 80
+#  version: 3
+#  local: true              # JS/CSS in die Firmware statt vom CDN laden
+#  auth:                    # optional, empfehlenswert
+#    username: admin
+#    password: !secret web_password
+
+ota:
+  - platform: esphome
+
+# Enable Home Assistant API
+api:
+  reboot_timeout: 60min  # Neustart, wenn HA 60 min nicht verbunden ist; 0s = nie
+
+time:
+  - platform: homeassistant
+    id: ha_time
+  - platform: sntp
+    id: sntp_time
+    timezone: Europe/Berlin
+    servers:
+      - de.pool.ntp.org
+      - fritz.box          # die FRITZ!Box ist auch NTP-Server, ohne Internet erreichbar
+
+debug:
+  update_interval: 60s       # bei ESP8266: freier Heap, Fragmentierung
+
+status_led:
+  pin:
+    number: GPIO2   # ESP8266: GPIO2, ESP32: GPIO22
+    inverted: true    
+    
+#output:
+#  - platform: gpio
+#    pin: GPIO2      # ESP8266: GPIO2, ESP32: GPIO22
+#    id: 'GPLEDint'
+
+#switch:
+#  - platform: output
+#    id: "LEDint"
+#    name: "LEDint"
+#    output: "GPLEDint"
+#    inverted: true
+#    restore_mode: ALWAYS_OFF
+
+text_sensor:
+  - platform: version
+    name: "ESPHome Version"
+    entity_category: diagnostic
+
+  - platform: wifi_info
+    ip_address:
+      name: "IP"
+      entity_category: diagnostic
+    ssid:
+      name: "SSID"
+      entity_category: diagnostic
+    bssid:
+      name: "BSSID"
+      entity_category: diagnostic
+  - platform: debug
+    reset_reason:
+      name: "Reset Reason"
+      entity_category: diagnostic
+
+binary_sensor:
+  - platform: status
+    name: "Statussensor"
+    id: statussensor
+    entity_category: diagnostic
+    
+    
+button:
+  - platform: restart
+    name: "Restart"
+  - platform: safe_mode
+    name: "Safe Mode Boot"
+  - platform: factory_reset
+    name: "Factory Reset"
+    disabled_by_default: true
+
+sensor:
+  - platform: wifi_signal # Reports the WiFi signal strength/RSSI in dB
+    name: "WiFi Signal dB"
+    id: wifi_signal_db
+    update_interval: 60s
+    entity_category: "diagnostic"
+
+  - platform: copy # Reports the WiFi signal strength in %
+    source_id: wifi_signal_db
+    name: "WiFi Signal Percent"
+    filters:
+      - lambda: return min(max(2 * (x + 100.0), 0.0), 100.0);
+    unit_of_measurement: "%"
+    entity_category: "diagnostic"
+
+  - platform: uptime
+    name: "Uptime"
+    type: timestamp
+    time_id: sntp_time
+    entity_category: diagnostic
+    
+  - platform: debug
+    free:
+      name: "Heap Free"
+      entity_category: diagnostic
+    fragmentation:
+      name: "Heap Fragmentation"   # nur ESP8266
+      entity_category: diagnostic
+    
