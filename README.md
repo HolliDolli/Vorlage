@@ -1,2 +1,25 @@
 # Vorlage
-Allgemeine Vorlage
+
+Basisvorlage für ESPHome-Projekte auf Wemos D1 mini (ESP8266) bzw. Lolin32 Lite (ESP32).
+
+Enthalten: WLAN mit drei Netzen und Fallback-Access-Point, API, OTA, Zeit aus Home Assistant und SNTP, Status-LED sowie Diagnose-Entitäten (Version, IP, SSID, BSSID, Reset-Grund, WLAN-Signal, Uptime, Heap) und Buttons für Restart, Safe Mode und Factory Reset.
+
+## Verwendung
+
+1. `vorlage.yaml` unter dem neuen Projektnamen kopieren.
+2. In `substitutions` die Werte `name` (Hostname, nur Kleinbuchstaben, Ziffern und Bindestrich) und `friendly_name` (Anzeigename in Home Assistant) anpassen.
+3. `secrets.example.yaml` nach `secrets.yaml` kopieren und die Werte eintragen. `secrets.yaml` wird nicht eingecheckt.
+
+## Wechsel auf ESP32 (Lolin32 Lite)
+
+- Block `esp8266:` auskommentieren, Block `esp32:` aktivieren.
+- `status_led` auf `GPIO22` umstellen.
+- Unter `esphome:` den Eintrag `platformio_options` mit `board_build.f_cpu` entfernen (der ESP32 läuft standardmäßig mit 240 MHz).
+- Beim Sensor `platform: debug` den Eintrag `fragmentation` entfernen (gibt es nur beim ESP8266).
+
+## Hinweise
+
+- `restore_from_flash` ist bewusst `false`: Der Flash hat nur begrenzt viele Schreibzyklen. Nur in Projekten aktivieren, die selten geänderte Einstellungen per `restore_value` speichern müssen.
+- Bei zwei Zeitquellen muss jede Komponente mit `time_id` (z. B. `uptime`, `sun`) die Quelle ausdrücklich angeben. Zeitgesteuerte Auslöser (`on_time`) nur an einer der beiden Quellen festlegen, sonst lösen sie doppelt aus.
+- `web_server` ist auskommentiert, weil er auf dem ESP8266 viel Flash und RAM braucht.
+- `logger: baud_rate: 0` setzen, wenn die UART-Pins GPIO1/GPIO3 anderweitig genutzt werden.
