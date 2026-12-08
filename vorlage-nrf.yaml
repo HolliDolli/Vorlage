@@ -28,8 +28,8 @@ logger:
 
 zigbee:
   id: zb
-  router: false                # End Device; true nur bei Dauerversorgung, dann leitet er für andere weiter
-  power_source: DC_SOURCE      # USB-Versorgung; bei Akku BATTERY und ggf. sleepy: true
+  router: true                 # Router (Dauerstrom), leitet für andere Geräte weiter; bei Akku false
+  power_source: MAINS_SINGLE_PHASE   # Dauerstrom per Netzteil; bei Akku BATTERY und ggf. sleepy: true
 # wipe_on_boot: true           # Notfall bei Boot-Schleife nach Konfig-Änderung: löscht Zigbee-Daten bei jedem Start
   on_join:
     then:
