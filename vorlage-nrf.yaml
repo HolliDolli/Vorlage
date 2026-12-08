@@ -50,7 +50,7 @@ time:
 
 # Rote LED an P0.15
 # Signal-Modus (nach dem Boot): blinkt, solange das Gerät nicht im Zigbee-Netz ist, sonst aus.
-# Manuell-Modus: LED folgt dem Switch "LED".
+# Manuell-Modus: LED folgt dem Switch "LED". Geht das Netz verloren, schaltet "LED manuell" automatisch aus.
 output:
   - platform: gpio
     pin: P0.15
@@ -88,7 +88,10 @@ interval:
   - interval: 500ms
     then:
       - lambda: |-
-          if (id(led_manuell).state) return;          // Manuell-Modus: nichts tun
+          if (id(led_manuell).state) {
+            if (zb_zdo_joined()) return;               // Manuell, im Netz
+            id(led_manuell).turn_off();                // Netz weg: zurück in Signal-Modus
+          }
           static bool an = false;
           if (zb_zdo_joined()) {
             an = false;                                // im Netz: LED aus

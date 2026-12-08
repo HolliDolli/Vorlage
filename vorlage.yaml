@@ -82,6 +82,7 @@ debug:
 # Onboard-LED: nach dem Boot Signal-Modus (wie status_led: schnell blinken bei Fehler,
 # langsam bei Warnung, z. B. keine WLAN- oder API-Verbindung, sonst aus).
 # Switch "LED manuell" schaltet auf manuell, dann schaltet der Switch "LED".
+# Fällt im Manuell-Modus ein Fehler oder eine Warnung an, geht "LED manuell" automatisch aus.
 output:
   - platform: gpio
     pin:
@@ -121,8 +122,11 @@ interval:
   - interval: 50ms
     then:
       - lambda: |-
-          if (id(led_manuell).state) return;          // Manuell-Modus: nichts tun
           const uint32_t state = App.get_app_state();
+          if (id(led_manuell).state) {
+            if ((state & (STATUS_LED_ERROR | STATUS_LED_WARNING)) == 0) return;  // Manuell, kein Status
+            id(led_manuell).turn_off();                // Status fällt an: zurück in Signal-Modus
+          }
           const uint32_t now = millis();
           bool an = false;
           if (state & STATUS_LED_ERROR) an = now % 250 < 150;          // Fehler: schnell

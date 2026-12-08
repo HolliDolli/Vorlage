@@ -19,7 +19,7 @@ Enthalten: WLAN mit drei Netzen und Fallback-Access-Point, API, OTA, Zeit aus Ho
 
 ## Onboard-LED
 
-Nach dem Boot Signal-Modus: Die LED zeigt wie `status_led` den Zustand an (schnell blinken bei Fehler, langsam bei Warnung, z. B. ohne WLAN- oder API-Verbindung, sonst aus). Switch „LED manuell“ schaltet auf manuell, dann schaltet der Switch „LED“ die LED. Anders als `status_led` blinkt sie bei lang blockierenden Vorgängen nicht weiter.
+Nach dem Boot Signal-Modus: Die LED zeigt wie `status_led` den Zustand an (schnell blinken bei Fehler, langsam bei Warnung, z. B. ohne WLAN- oder API-Verbindung, sonst aus). Switch „LED manuell“ schaltet auf manuell, dann schaltet der Switch „LED“ die LED. Fällt im Manuell-Modus ein Fehler oder eine Warnung an, geht „LED manuell“ automatisch aus und die LED zeigt wieder den Status. Anders als `status_led` blinkt sie bei lang blockierenden Vorgängen nicht weiter.
 
 ## Vorlage NRF (Pro Micro / SuperMini nRF52840)
 
@@ -29,7 +29,7 @@ Nach dem Boot Signal-Modus: Die LED zeigt wie `status_led` den Zustand an (schne
 - Anlernen: Zigbee2MQTT „Permit join“ aktivieren, Gerät starten. Zigbee2MQTT ab 2.8.0 nötig, damit Namen mit Leerzeichen gehen.
 - Nach jeder Änderung an Zigbee-Entitäten (Komponenten, Namen) das Gerät in Zigbee2MQTT entfernen, neu anlernen und neu interviewen.
 - Pro Gerät höchstens 8 Endpunkte, jede über Zigbee sichtbare Entität (mit `name`) belegt einen. Über Zigbee gehen nur `sensor`, `binary_sensor`, `switch` und `number`; Entitäten nur mit `id` bleiben intern.
-- Onboard-LED (P0.15): Nach dem Boot Signal-Modus – blinkt, solange das Gerät nicht im Zigbee-Netz ist, im Netz aus. Switch „LED manuell“ schaltet auf manuell, dann schaltet der Switch „LED“ die LED. Beide belegen je einen Endpunkt.
+- Onboard-LED (P0.15): Nach dem Boot Signal-Modus – blinkt, solange das Gerät nicht im Zigbee-Netz ist, im Netz aus. Switch „LED manuell“ schaltet auf manuell, dann schaltet der Switch „LED“ die LED. Verliert das Gerät im Manuell-Modus das Netz, geht „LED manuell“ automatisch aus. Beide belegen je einen Endpunkt.
 - Die Zigbee-Zeitquelle kennt auf dem nRF52 keine Zeitzone.
 - `power_supply` mit P0.13 nur aktivieren, wenn Peripherie am VCC-Pin hängt (dieser Pin wird über P0.13 geschaltet).
 - Bei Boot-Schleife nach Konfig-Änderung `wipe_on_boot: true` setzen, flashen, danach wieder entfernen.
