@@ -25,6 +25,7 @@ Enthalten: WLAN mit drei Netzen und Fallback-Access-Point, API, OTA, Zeit aus Ho
 - Anlernen: Zigbee2MQTT „Permit join“ aktivieren, Gerät starten. Zigbee2MQTT ab 2.8.0 nötig, damit Namen mit Leerzeichen gehen.
 - Nach jeder Änderung an Zigbee-Entitäten (Komponenten, Namen) das Gerät in Zigbee2MQTT entfernen, neu anlernen und neu interviewen.
 - Pro Gerät höchstens 8 Endpunkte, jede über Zigbee sichtbare Entität (mit `name`) belegt einen. Über Zigbee gehen nur `sensor`, `binary_sensor`, `switch` und `number`; Entitäten nur mit `id` bleiben intern.
+- Onboard-LED (P0.15): Nach dem Boot Signal-Modus – blinkt, solange das Gerät nicht im Zigbee-Netz ist, im Netz aus. Switch „LED manuell“ schaltet auf manuell, dann schaltet der Switch „LED“ die LED. Beide belegen je einen Endpunkt.
 - Die Zigbee-Zeitquelle kennt auf dem nRF52 keine Zeitzone.
 - `power_supply` mit P0.13 nur aktivieren, wenn Peripherie am VCC-Pin hängt (dieser Pin wird über P0.13 geschaltet).
 - Bei Boot-Schleife nach Konfig-Änderung `wipe_on_boot: true` setzen, flashen, danach wieder entfernen.
