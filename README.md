@@ -2,7 +2,7 @@
 
 Basisvorlage für ESPHome-Projekte auf Wemos D1 mini (ESP8266) bzw. Lolin32 Lite (ESP32).
 
-Enthalten: WLAN mit drei Netzen und Fallback-Access-Point, API, OTA, Zeit aus Home Assistant und SNTP, Status-LED sowie Diagnose-Entitäten (Version, IP, SSID, BSSID, Reset-Grund, WLAN-Signal, Uptime, Heap) und Buttons für Restart, Safe Mode und Factory Reset.
+Enthalten: WLAN mit drei Netzen und Fallback-Access-Point, API, OTA, Zeit aus Home Assistant und SNTP, Onboard-LED mit Signal- und Manuell-Modus sowie Diagnose-Entitäten (Version, IP, SSID, BSSID, Reset-Grund, WLAN-Signal, Uptime, Heap) und Buttons für Restart, Safe Mode und Factory Reset.
 
 ## Verwendung
 
@@ -13,9 +13,13 @@ Enthalten: WLAN mit drei Netzen und Fallback-Access-Point, API, OTA, Zeit aus Ho
 ## Wechsel auf ESP32 (Lolin32 Lite)
 
 - Block `esp8266:` auskommentieren, Block `esp32:` aktivieren.
-- `status_led` auf `GPIO22` umstellen.
+- Beim `output` `GPLEDint` den Pin auf `GPIO22` umstellen.
 - Unter `esphome:` den Eintrag `platformio_options` mit `board_build.f_cpu` entfernen (der ESP32 läuft standardmäßig mit 240 MHz).
 - Beim Sensor `platform: debug` den Eintrag `fragmentation` entfernen (gibt es nur beim ESP8266).
+
+## Onboard-LED
+
+Nach dem Boot Signal-Modus: Die LED zeigt wie `status_led` den Zustand an (schnell blinken bei Fehler, langsam bei Warnung, z. B. ohne WLAN- oder API-Verbindung, sonst aus). Switch „LED manuell“ schaltet auf manuell, dann schaltet der Switch „LED“ die LED. Anders als `status_led` blinkt sie bei lang blockierenden Vorgängen nicht weiter.
 
 ## Vorlage NRF (Pro Micro / SuperMini nRF52840)
 

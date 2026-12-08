@@ -2,14 +2,14 @@ substitutions:
   name: vorlage
   friendly_name: "Vorlage"
 
-esp8266:   # Status-LED auf GPIO2 / fragmentation und f_cpu einbauen
+esp8266:   # LED-Output auf GPIO2 / fragmentation und f_cpu einbauen
   board: d1_mini
   restore_from_flash: false
   framework:
     version: recommended
 
 
-# esp32:  # Status-LED auf GPIO22 / fragmentation und f_cpu entfernen
+# esp32:  # LED-Output auf GPIO22 / fragmentation und f_cpu entfernen
 #   board: lolin32_lite
 #   framework:
 #     type: esp-idf
@@ -79,23 +79,55 @@ time:
 debug:
   update_interval: 60s       # bei ESP8266: freier Heap, Fragmentierung
 
-status_led:
-  pin:
-    number: GPIO2   # ESP8266: GPIO2, ESP32: GPIO22
-    inverted: true    
-    
-#output:
-#  - platform: gpio
-#    pin: GPIO2      # ESP8266: GPIO2, ESP32: GPIO22
-#    id: 'GPLEDint'
+# Onboard-LED: nach dem Boot Signal-Modus (wie status_led: schnell blinken bei Fehler,
+# langsam bei Warnung, z. B. keine WLAN- oder API-Verbindung, sonst aus).
+# Switch "LED manuell" schaltet auf manuell, dann schaltet der Switch "LED".
+output:
+  - platform: gpio
+    pin:
+      number: GPIO2   # ESP8266: GPIO2, ESP32: GPIO22
+      inverted: true
+    id: GPLEDint
 
-#switch:
-#  - platform: output
-#    id: "LEDint"
-#    name: "LEDint"
-#    output: "GPLEDint"
-#    inverted: true
-#    restore_mode: ALWAYS_OFF
+switch:
+  - platform: template
+    name: "LED manuell"        # aus = Signal, an = manuell
+    id: led_manuell
+    optimistic: true
+    restore_mode: ALWAYS_OFF   # nach dem Boot immer Signal-Modus
+    on_turn_on:
+      - lambda: |-
+          if (id(led_schalter).state) id(GPLEDint).turn_on(); else id(GPLEDint).turn_off();
+
+  - platform: template
+    name: "LED"                # wirkt nur im Manuell-Modus
+    id: led_schalter
+    optimistic: true
+    restore_mode: ALWAYS_OFF
+    on_turn_on:
+      - if:
+          condition:
+            switch.is_on: led_manuell
+          then:
+            - output.turn_on: GPLEDint
+    on_turn_off:
+      - if:
+          condition:
+            switch.is_on: led_manuell
+          then:
+            - output.turn_off: GPLEDint
+
+interval:
+  - interval: 50ms
+    then:
+      - lambda: |-
+          if (id(led_manuell).state) return;          // Manuell-Modus: nichts tun
+          const uint32_t state = App.get_app_state();
+          const uint32_t now = millis();
+          bool an = false;
+          if (state & STATUS_LED_ERROR) an = now % 250 < 150;          // Fehler: schnell
+          else if (state & STATUS_LED_WARNING) an = now % 1500 < 250;  // Warnung: langsam
+          if (an) id(GPLEDint).turn_on(); else id(GPLEDint).turn_off();
 
 text_sensor:
   - platform: version
