@@ -1,0 +1,80 @@
+# Vorlage für Pro Micro / SuperMini nRF52840 (nice!nano-Klon)
+# Kein WLAN auf dem nRF52840 – Anbindung an Home Assistant per Zigbee über Zigbee2MQTT.
+
+substitutions:
+  name: vorlage-nrf
+  friendly_name: "Vorlage NRF"
+
+nrf52:
+  board: adafruit_itsybitsy_nrf52840   # passt laut ESPHome-Doku für SuperMini-nRF52840
+# bootloader: adafruit_nrf52_sd140_v6  # nur setzen, wenn der Standard nicht passt (Bootloader-Version per UF2-Laufwerk, INFO_UF2.TXT)
+# dcdc: false                          # falls das Board nicht bootet
+
+esphome:
+  name: ${name}
+  friendly_name: ${friendly_name}
+  on_boot:
+    priority: -100.0
+    then:
+      - logger.log: "${friendly_name} boot triggered"
+  on_shutdown:
+    priority: -100.0
+    then:
+      - logger.log: "${friendly_name} shutdown triggered"
+
+# Logging über USB-CDC (Standard auf nRF52)
+logger:
+#  wait_for_cdc: true   # Setup wartet bis zu 10 s auf den USB-Port, damit Boot-Meldungen nicht verloren gehen
+
+zigbee:
+  id: zb
+  router: false                # End Device; true nur bei Dauerversorgung, dann leitet er für andere weiter
+  power_source: DC_SOURCE      # USB-Versorgung; bei Akku BATTERY und ggf. sleepy: true
+# wipe_on_boot: true           # Notfall bei Boot-Schleife nach Konfig-Änderung: löscht Zigbee-Daten bei jedem Start
+  on_join:
+    then:
+      - logger.log:
+          format: "%s"
+          args: ['x ? "Zigbee: Netz beigetreten" : "Zigbee: Netz wieder beigetreten"']
+
+time:
+  - platform: zigbee           # Zeit vom Koordinator, wird beim Beitritt geholt
+    id: zb_time               # timezone wird auf nRF52 (Zephyr) nicht unterstützt
+
+# Externe VCC-Schiene (Pin VCC) wird über P0.13 geschaltet. Nur nötig, wenn dort Peripherie hängt.
+#power_supply:
+#  - id: ext_vcc
+#    pin: P0.13
+#    enable_on_boot: true
+#    enable_time: 500ms        # am eigenen Board messen
+
+# Rote LED an P0.15
+output:
+  - platform: gpio
+    pin: P0.15
+    id: GPLEDint
+
+#switch:
+#  - platform: output
+#    name: "LEDint"
+#    output: GPLEDint
+#    restore_mode: ALWAYS_OFF
+
+debug:
+  update_interval: 60s
+
+text_sensor:
+  - platform: debug
+    reset_reason:
+      id: reset_reason         # ohne name nur lokal im Log (Zigbee kennt keine Text-Entitäten)
+
+sensor:
+  - platform: uptime
+    name: "Uptime"
+    update_interval: 60s
+
+button:
+  - platform: template
+    id: zigbee_reset           # internes Werkzeug, z. B. aus einem Taster heraus auslösen
+    on_press:
+      - zigbee.factory_reset:   # verlässt das Zigbee-Netz, danach neu anlernen
