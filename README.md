@@ -28,7 +28,9 @@ Nach dem Boot Signal-Modus: Die LED zeigt wie `status_led` den Zustand an (schne
 - Pro Gerät höchstens 8 Endpunkte, jede über Zigbee sichtbare Entität (mit `name`) belegt einen. Über Zigbee gehen nur `sensor`, `binary_sensor`, `switch` und `number`; Entitäten nur mit `id` bleiben intern.
 - Onboard-LED (P0.15): Nach dem Boot Signal-Modus – blinkt, solange das Gerät nicht im Zigbee-Netz ist, im Netz aus. Switch „LED manuell“ schaltet auf manuell, dann schaltet der Switch „LED“ die LED. Verliert das Gerät im Manuell-Modus das Netz, geht „LED manuell“ automatisch aus. Beide belegen je einen Endpunkt.
 - Die Zigbee-Zeitquelle kennt auf dem nRF52 keine Zeitzone.
-- `power_supply` mit P0.13 nur aktivieren, wenn Peripherie am VCC-Pin hängt (dieser Pin wird über P0.13 geschaltet).
+- Hängt Peripherie am VCC-Pin, muss die Schiene über P0.13 eingeschaltet werden: `power_supply:` mit `id: ext_vcc`, `pin: P0.13`, `enable_on_boot: true`, `enable_time: 500ms` (Zeit am eigenen Board messen).
+- Bootet das Board nicht, `dcdc: false` unter `nrf52:` setzen. Passt der Standard-Bootloader nicht, `bootloader:` setzen (z. B. `adafruit_nrf52_sd140_v6`; Version steht in `INFO_UF2.TXT` auf dem UF2-Laufwerk).
+- Gehen Boot-Meldungen im Log verloren: `logger: wait_for_cdc: true` (Setup wartet bis zu 10 s auf den USB-Port).
 - Bei Boot-Schleife nach Konfig-Änderung `wipe_on_boot: true` setzen, flashen, danach wieder entfernen.
 
 ## Hinweise

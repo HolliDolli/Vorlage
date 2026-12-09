@@ -1,14 +1,9 @@
-# Vorlage für Pro Micro / SuperMini nRF52840 (nice!nano-Klon)
-# Kein WLAN auf dem nRF52840 – Anbindung an Home Assistant per Zigbee über Zigbee2MQTT.
-
 substitutions:
   name: vorlage-nrf
   friendly_name: "Vorlage NRF"
 
 nrf52:
   board: adafruit_itsybitsy_nrf52840   # passt laut ESPHome-Doku für SuperMini-nRF52840
-# bootloader: adafruit_nrf52_sd140_v6  # nur setzen, wenn der Standard nicht passt (Bootloader-Version per UF2-Laufwerk, INFO_UF2.TXT)
-# dcdc: false                          # falls das Board nicht bootet
 
 esphome:
   name: ${name}
@@ -22,15 +17,12 @@ esphome:
     then:
       - logger.log: "${friendly_name} shutdown triggered"
 
-# Logging über USB-CDC (Standard auf nRF52)
 logger:
-#  wait_for_cdc: true   # Setup wartet bis zu 10 s auf den USB-Port, damit Boot-Meldungen nicht verloren gehen
 
 zigbee:
   id: zb
   router: true                 # Router (Dauerstrom), leitet für andere Geräte weiter; bei Akku false
   power_source: MAINS_SINGLE_PHASE   # Dauerstrom per Netzteil; bei Akku BATTERY und ggf. sleepy: true
-# wipe_on_boot: true           # Notfall bei Boot-Schleife nach Konfig-Änderung: löscht Zigbee-Daten bei jedem Start
   on_join:
     then:
       - logger.log:
@@ -41,16 +33,6 @@ time:
   - platform: zigbee           # Zeit vom Koordinator, wird beim Beitritt geholt
     id: zb_time               # timezone wird auf nRF52 (Zephyr) nicht unterstützt
 
-# Externe VCC-Schiene (Pin VCC) wird über P0.13 geschaltet. Nur nötig, wenn dort Peripherie hängt.
-#power_supply:
-#  - id: ext_vcc
-#    pin: P0.13
-#    enable_on_boot: true
-#    enable_time: 500ms        # am eigenen Board messen
-
-# Rote LED an P0.15
-# Signal-Modus (nach dem Boot): blinkt, solange das Gerät nicht im Zigbee-Netz ist, sonst aus.
-# Manuell-Modus: LED folgt dem Switch "LED". Geht das Netz verloren, schaltet "LED manuell" automatisch aus.
 output:
   - platform: gpio
     pin: P0.15
