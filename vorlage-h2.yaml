@@ -1,0 +1,138 @@
+substitutions:
+  name: vorlage-h2
+  friendly_name: "Vorlage H2"
+
+esp32:
+  variant: esp32h2
+  board: esp32-h2-devkitm-1
+  framework:
+    type: esp-idf
+
+esphome:
+  name: ${name}
+  friendly_name: ${friendly_name}
+  on_boot:
+    priority: -100.0
+    then:
+      - logger.log: "${friendly_name} boot triggered"
+  on_shutdown:
+    priority: -100.0
+    then:
+      - logger.log: "${friendly_name} shutdown triggered"
+
+logger:
+
+zigbee:
+  id: zb
+  router: true                 # Router (Dauerstrom), leitet für andere Geräte weiter; bei Akku false
+  power_source: MAINS_SINGLE_PHASE   # Dauerstrom per Netzteil; bei Akku BATTERY und ggf. sleepy: true
+  on_join:
+    then:
+      - logger.log:
+          format: "%s"
+          args: ['x ? "Zigbee: Netz beigetreten" : "Zigbee: Netz wieder beigetreten"']
+
+time:
+  - platform: zigbee           # Zeit vom Koordinator
+    id: zb_time
+    timezone: Europe/Berlin
+
+debug:
+  update_interval: 60s
+
+light:
+  - platform: esp32_rmt_led_strip
+    id: rgb_led                # RGB-LED an GPIO8, intern
+    pin:
+      number: GPIO8
+      ignore_strapping_warning: true   # Strapping-Pin, auf dem Board fest mit der LED verbunden
+    chipset: WS2812
+    num_leds: 1
+    channel_colors: GRB
+    default_transition_length: 0s
+    restore_mode: ALWAYS_OFF
+
+script:
+  - id: led_setzen
+    mode: queued
+    parameters:
+      an: bool
+    then:
+      - if:
+          condition:
+            lambda: return an;
+          then:
+            - light.turn_on:
+                id: rgb_led
+                red: 100%
+                green: 100%
+                blue: 100%
+                brightness: 30%
+          else:
+            - light.turn_off: rgb_led
+
+switch:
+  - platform: template
+    name: "LED manuell"        # aus = Signal, an = manuell
+    id: led_manuell
+    optimistic: true
+    restore_mode: ALWAYS_OFF   # nach dem Boot immer Signal-Modus
+    on_turn_on:
+      - script.execute:
+          id: led_setzen
+          an: !lambda return id(led_schalter).state;
+
+  - platform: template
+    name: "LED"                # wirkt nur im Manuell-Modus
+    id: led_schalter
+    optimistic: true
+    restore_mode: ALWAYS_OFF
+    on_turn_on:
+      - if:
+          condition:
+            switch.is_on: led_manuell
+          then:
+            - script.execute:
+                id: led_setzen
+                an: true
+    on_turn_off:
+      - if:
+          condition:
+            switch.is_on: led_manuell
+          then:
+            - script.execute:
+                id: led_setzen
+                an: false
+
+interval:
+  - interval: 500ms
+    then:
+      - lambda: |-
+          static bool an = false;
+          static int zuletzt = -1;                     // -1: LED-Zustand unbekannt (nach Manuell-Modus)
+          if (id(led_manuell).state) {
+            zuletzt = -1;
+            if (id(zb).is_joined()) return;            // Manuell, im Netz
+            id(led_manuell).turn_off();                // Netz weg: zurück in Signal-Modus
+          }
+          an = id(zb).is_joined() ? false : !an;       // nicht im Netz: blinken, sonst aus
+          if ((int) an != zuletzt) {                   // Licht nur bei Änderung schalten
+            id(led_setzen).execute(an);
+            zuletzt = an;
+          }
+
+text_sensor:
+  - platform: debug
+    reset_reason:
+      id: reset_reason         # ohne name nur lokal im Log (Zigbee kennt keine Text-Entitäten)
+
+sensor:
+  - platform: uptime
+    name: "Uptime"
+    update_interval: 60s
+
+button:
+  - platform: template
+    id: zigbee_reset           # internes Werkzeug, z. B. aus einem Taster heraus auslösen
+    on_press:
+      - zigbee.factory_reset:   # verlässt das Zigbee-Netz, danach neu anlernen

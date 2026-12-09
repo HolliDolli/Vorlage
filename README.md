@@ -5,6 +5,7 @@ Basisvorlagen für ESPHome-Projekte:
 - `vorlage-d1.yaml`: Wemos D1 mini (ESP8266)
 - `vorlage-lolin.yaml`: Lolin32 Lite (ESP32, ESP-IDF)
 - `vorlage-nrf.yaml`: Pro Micro / SuperMini nRF52840 (Zigbee, siehe unten)
+- `vorlage-h2.yaml`: Super Mini ESP32-H2 (Zigbee, siehe unten)
 
 Enthalten (D1 und Lolin): WLAN mit drei Netzen und Fallback-Access-Point, API, OTA, Zeit aus Home Assistant und SNTP, Onboard-LED mit Signal- und Manuell-Modus sowie Diagnose-Entitäten (Version, IP, SSID, BSSID, Reset-Grund, WLAN-Signal, Uptime, Heap) und Buttons für Restart, Safe Mode und Factory Reset.
 
@@ -32,6 +33,16 @@ Nach dem Boot Signal-Modus: Die LED zeigt wie `status_led` den Zustand an (schne
 - Bootet das Board nicht, `dcdc: false` unter `nrf52:` setzen. Passt der Standard-Bootloader nicht, `bootloader:` setzen (z. B. `adafruit_nrf52_sd140_v6`; Version steht in `INFO_UF2.TXT` auf dem UF2-Laufwerk).
 - Gehen Boot-Meldungen im Log verloren: `logger: wait_for_cdc: true` (Setup wartet bis zu 10 s auf den USB-Port).
 - Bei Boot-Schleife nach Konfig-Änderung `wipe_on_boot: true` setzen, flashen, danach wieder entfernen.
+
+## Vorlage H2 (Super Mini ESP32-H2)
+
+`vorlage-h2.yaml` ist die Zigbee-Variante für den ESP32-H2. Wie beim nRF52840 gibt es kein WLAN; Anbindung per Zigbee über Zigbee2MQTT, Router mit Dauerstrom.
+
+- Flashen über USB (`esphome run` bzw. `esphome upload`); falls der Port nicht erscheint, BOOT gedrückt halten und RST kurz drücken.
+- Kein OTA: Die Zigbee-Komponente hat kein OTA, der normale ESPHome-OTA braucht WLAN.
+- Keine 8-Endpunkte-Grenze wie beim nRF52.
+- Onboard-LED: RGB-LED (WS2812) an GPIO8, weiß mit 30 % Helligkeit. Signal-Modus und Switches „LED manuell“ und „LED“ wie bei der NRF-Vorlage.
+- Die Zigbee-Zeitquelle läuft hier mit Zeitzone `Europe/Berlin`.
 
 ## Hinweise
 
