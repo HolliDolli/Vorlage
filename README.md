@@ -1,21 +1,18 @@
 # Vorlage
 
-Basisvorlage für ESPHome-Projekte auf Wemos D1 mini (ESP8266) bzw. Lolin32 Lite (ESP32).
+Basisvorlagen für ESPHome-Projekte:
 
-Enthalten: WLAN mit drei Netzen und Fallback-Access-Point, API, OTA, Zeit aus Home Assistant und SNTP, Onboard-LED mit Signal- und Manuell-Modus sowie Diagnose-Entitäten (Version, IP, SSID, BSSID, Reset-Grund, WLAN-Signal, Uptime, Heap) und Buttons für Restart, Safe Mode und Factory Reset.
+- `vorlage-d1.yaml`: Wemos D1 mini (ESP8266)
+- `vorlage-lolin.yaml`: Lolin32 Lite (ESP32, ESP-IDF)
+- `vorlage-nrf.yaml`: Pro Micro / SuperMini nRF52840 (Zigbee, siehe unten)
+
+Enthalten (D1 und Lolin): WLAN mit drei Netzen und Fallback-Access-Point, API, OTA, Zeit aus Home Assistant und SNTP, Onboard-LED mit Signal- und Manuell-Modus sowie Diagnose-Entitäten (Version, IP, SSID, BSSID, Reset-Grund, WLAN-Signal, Uptime, Heap) und Buttons für Restart, Safe Mode und Factory Reset.
 
 ## Verwendung
 
-1. `vorlage.yaml` unter dem neuen Projektnamen kopieren.
+1. Passende Vorlage unter dem neuen Projektnamen kopieren.
 2. In `substitutions` die Werte `name` (Hostname, nur Kleinbuchstaben, Ziffern und Bindestrich) und `friendly_name` (Anzeigename in Home Assistant) anpassen.
 3. `secrets.example.yaml` nach `secrets.yaml` kopieren und die Werte eintragen. `secrets.yaml` wird nicht eingecheckt.
-
-## Wechsel auf ESP32 (Lolin32 Lite)
-
-- Block `esp8266:` auskommentieren, Block `esp32:` aktivieren.
-- Beim `output` `GPLEDint` den Pin auf `GPIO22` umstellen.
-- Unter `esphome:` den Eintrag `platformio_options` mit `board_build.f_cpu` entfernen (der ESP32 läuft standardmäßig mit 240 MHz).
-- Beim Sensor `platform: debug` den Eintrag `fragmentation` entfernen (gibt es nur beim ESP8266).
 
 ## Onboard-LED
 
@@ -36,7 +33,7 @@ Nach dem Boot Signal-Modus: Die LED zeigt wie `status_led` den Zustand an (schne
 
 ## Hinweise
 
-- `restore_from_flash` ist bewusst `false`: Der Flash hat nur begrenzt viele Schreibzyklen. Nur in Projekten aktivieren, die selten geänderte Einstellungen per `restore_value` speichern müssen.
+- D1: `restore_from_flash` ist bewusst `false`: Der Flash hat nur begrenzt viele Schreibzyklen. Nur in Projekten aktivieren, die selten geänderte Einstellungen per `restore_value` speichern müssen.
 - Bei zwei Zeitquellen muss jede Komponente mit `time_id` (z. B. `uptime`, `sun`) die Quelle ausdrücklich angeben. Zeitgesteuerte Auslöser (`on_time`) nur an einer der beiden Quellen festlegen, sonst lösen sie doppelt aus.
-- `web_server` ist auskommentiert, weil er auf dem ESP8266 viel Flash und RAM braucht.
-- `logger: baud_rate: 0` setzen, wenn die UART-Pins GPIO1/GPIO3 anderweitig genutzt werden.
+- `web_server` ist bewusst nicht enthalten, weil er auf dem ESP8266 viel Flash und RAM braucht.
+- D1: `logger: baud_rate: 0` setzen, wenn die UART-Pins GPIO1/GPIO3 anderweitig genutzt werden.

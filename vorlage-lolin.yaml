@@ -1,0 +1,167 @@
+substitutions:
+  name: vorlage-lolin
+  friendly_name: "Vorlage Lolin"
+
+esp32:
+  board: lolin32_lite
+  framework:
+    type: esp-idf
+
+esphome:
+  name: ${name}
+  friendly_name: ${friendly_name}
+
+  on_boot:
+    priority: -100.0
+    then:
+      - logger.log: "${friendly_name} boot triggered"
+  on_shutdown:
+    priority: -100.0
+    then:
+      - logger.log: "${friendly_name} shutdown triggered"
+
+logger:
+
+wifi:
+  networks:
+  - ssid: !secret GKssid
+    password: !secret GKpassword
+  - ssid: !secret BGssid
+    password: !secret BGpassword
+  - ssid: !secret SSssid
+    password: !secret SSpassword
+  ap:
+    ssid: !secret FBssid
+    password: !secret FBpassword
+
+captive_portal:
+
+ota:
+  - platform: esphome
+
+api:
+  reboot_timeout: 60min  # Neustart, wenn HA 60 min nicht verbunden ist; 0s = nie
+
+time:
+  - platform: homeassistant
+    id: ha_time
+  - platform: sntp
+    id: sntp_time
+    timezone: Europe/Berlin
+    servers:
+      - de.pool.ntp.org
+      - fritz.box          # die FRITZ!Box ist auch NTP-Server, ohne Internet erreichbar
+
+debug:
+  update_interval: 60s
+
+output:
+  - platform: gpio
+    pin:
+      number: GPIO22
+      inverted: true
+    id: GPLEDint
+
+switch:
+  - platform: template
+    name: "LED manuell"        # aus = Signal, an = manuell
+    id: led_manuell
+    optimistic: true
+    restore_mode: ALWAYS_OFF   # nach dem Boot immer Signal-Modus
+    on_turn_on:
+      - lambda: |-
+          if (id(led_schalter).state) id(GPLEDint).turn_on(); else id(GPLEDint).turn_off();
+
+  - platform: template
+    name: "LED"                # wirkt nur im Manuell-Modus
+    id: led_schalter
+    optimistic: true
+    restore_mode: ALWAYS_OFF
+    on_turn_on:
+      - if:
+          condition:
+            switch.is_on: led_manuell
+          then:
+            - output.turn_on: GPLEDint
+    on_turn_off:
+      - if:
+          condition:
+            switch.is_on: led_manuell
+          then:
+            - output.turn_off: GPLEDint
+
+interval:
+  - interval: 50ms
+    then:
+      - lambda: |-
+          const uint32_t state = App.get_app_state();
+          if (id(led_manuell).state) {
+            if ((state & (STATUS_LED_ERROR | STATUS_LED_WARNING)) == 0) return;  // Manuell, kein Status
+            id(led_manuell).turn_off();                // Status fällt an: zurück in Signal-Modus
+          }
+          const uint32_t now = millis();
+          bool an = false;
+          if (state & STATUS_LED_ERROR) an = now % 250 < 150;          // Fehler: schnell
+          else if (state & STATUS_LED_WARNING) an = now % 1500 < 250;  // Warnung: langsam
+          if (an) id(GPLEDint).turn_on(); else id(GPLEDint).turn_off();
+
+text_sensor:
+  - platform: version
+    name: "ESPHome Version"
+    entity_category: diagnostic
+
+  - platform: wifi_info
+    ip_address:
+      name: "IP"
+      entity_category: diagnostic
+    ssid:
+      name: "SSID"
+      entity_category: diagnostic
+    bssid:
+      name: "BSSID"
+      entity_category: diagnostic
+  - platform: debug
+    reset_reason:
+      name: "Reset Reason"
+      entity_category: diagnostic
+
+binary_sensor:
+  - platform: status
+    name: "Statussensor"
+    id: statussensor
+    entity_category: diagnostic
+
+button:
+  - platform: restart
+    name: "Restart"
+  - platform: safe_mode
+    name: "Safe Mode Boot"
+  - platform: factory_reset
+    name: "Factory Reset"
+    disabled_by_default: true
+
+sensor:
+  - platform: wifi_signal
+    name: "WiFi Signal dB"
+    id: wifi_signal_db
+    update_interval: 60s
+    entity_category: "diagnostic"
+
+  - platform: copy               # Signal in %
+    source_id: wifi_signal_db
+    name: "WiFi Signal Percent"
+    filters:
+      - lambda: return min(max(2 * (x + 100.0), 0.0), 100.0);
+    unit_of_measurement: "%"
+    entity_category: "diagnostic"
+
+  - platform: uptime
+    name: "Uptime"
+    type: timestamp
+    time_id: sntp_time
+    entity_category: diagnostic
+
+  - platform: debug
+    free:
+      name: "Heap Free"
+      entity_category: diagnostic

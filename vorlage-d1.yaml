@@ -1,27 +1,19 @@
 substitutions:
-  name: vorlage
-  friendly_name: "Vorlage"
+  name: vorlage-d1
+  friendly_name: "Vorlage D1"
 
-esp8266:   # LED-Output auf GPIO2 / fragmentation und f_cpu einbauen
+esp8266:
   board: d1_mini
   restore_from_flash: false
   framework:
     version: recommended
-
-
-# esp32:  # LED-Output auf GPIO22 / fragmentation und f_cpu entfernen
-#   board: lolin32_lite
-#   framework:
-#     type: esp-idf
-
-
 
 esphome:
   name: ${name}
   friendly_name: ${friendly_name}
   platformio_options:
     board_build.f_cpu: 160000000L
-    
+
   on_boot:
     priority: -100.0
     then:
@@ -31,10 +23,7 @@ esphome:
     then:
       - logger.log: "${friendly_name} shutdown triggered"
 
-
-# Enable logging
 logger:
-#  baud_rate: 0 # 0 wenn die UART-Pins GPIO1/3 beim ESP8266 anderweitig benutzt werden.
 
 wifi:
   networks:
@@ -48,21 +37,11 @@ wifi:
     ssid: !secret FBssid
     password: !secret FBpassword
 
-
 captive_portal:
-
-#web_server:
-#  port: 80
-#  version: 3
-#  local: true              # JS/CSS in die Firmware statt vom CDN laden
-#  auth:                    # optional, empfehlenswert
-#    username: admin
-#    password: !secret web_password
 
 ota:
   - platform: esphome
 
-# Enable Home Assistant API
 api:
   reboot_timeout: 60min  # Neustart, wenn HA 60 min nicht verbunden ist; 0s = nie
 
@@ -77,16 +56,12 @@ time:
       - fritz.box          # die FRITZ!Box ist auch NTP-Server, ohne Internet erreichbar
 
 debug:
-  update_interval: 60s       # bei ESP8266: freier Heap, Fragmentierung
+  update_interval: 60s
 
-# Onboard-LED: nach dem Boot Signal-Modus (wie status_led: schnell blinken bei Fehler,
-# langsam bei Warnung, z. B. keine WLAN- oder API-Verbindung, sonst aus).
-# Switch "LED manuell" schaltet auf manuell, dann schaltet der Switch "LED".
-# Fällt im Manuell-Modus ein Fehler oder eine Warnung an, geht "LED manuell" automatisch aus.
 output:
   - platform: gpio
     pin:
-      number: GPIO2   # ESP8266: GPIO2, ESP32: GPIO22
+      number: GPIO2
       inverted: true
     id: GPLEDint
 
@@ -158,8 +133,7 @@ binary_sensor:
     name: "Statussensor"
     id: statussensor
     entity_category: diagnostic
-    
-    
+
 button:
   - platform: restart
     name: "Restart"
@@ -170,13 +144,13 @@ button:
     disabled_by_default: true
 
 sensor:
-  - platform: wifi_signal # Reports the WiFi signal strength/RSSI in dB
+  - platform: wifi_signal
     name: "WiFi Signal dB"
     id: wifi_signal_db
     update_interval: 60s
     entity_category: "diagnostic"
 
-  - platform: copy # Reports the WiFi signal strength in %
+  - platform: copy               # Signal in %
     source_id: wifi_signal_db
     name: "WiFi Signal Percent"
     filters:
@@ -189,12 +163,11 @@ sensor:
     type: timestamp
     time_id: sntp_time
     entity_category: diagnostic
-    
+
   - platform: debug
     free:
       name: "Heap Free"
       entity_category: diagnostic
     fragmentation:
-      name: "Heap Fragmentation"   # nur ESP8266
+      name: "Heap Fragmentation"
       entity_category: diagnostic
-    
